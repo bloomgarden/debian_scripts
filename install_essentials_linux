@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+
+#author: 27
+#version: 0.1.0
+# instructions:
+# - install with sudo privileges 'sudo ./install_essentials'
+
+echo -e "\nInstalling essentials - vim,curl,rsync"
+#essentials: vim,curl,rsync
+
+sudo apt update -y && apt install vim tmux curl rsync -y
+
+
+while true; do
+
+echo -e "\nEnter the number to install tools
+1) install and configure tmux
+2) troubleshooting and monitoring tools
+3) media manipulation tools
+4) data sync tools
+5) partitioning and disk tools
+6) uninstall tmux
+7) format removable drives
+8) collect important files before system format
+"
+read -p "enter number: " set
+
+case "$set" in 
+
+"1") echo  "installing and configuring tmux"
+
+sudo apt install tmux xsel cmake g++ make -y
+tmux new -d -s notes
+
+tmux show-options -g | sed 's/^/set -g /' > $HOME/.tmux.conf
+cat >> $HOME/.tmux.conf <<EOF
+
+
+set -g mouse on
+set -g @yank_selection_mouse 'clipboard'
+set -g @continuum-restore 'on'
+
+set -g status-right-length 150
+set -g status-interval 2
+set -g status-right "Mem:#($HOME/.tmux/plugins/tmux-mem-cpu-load/tmux-mem-cpu-load --colors  --interval 2)#[default] | #{cpu_bg_color}CPU: #{cpu_icon} #{cpu_percentage}#[default] | #{battery_status_bg}Batt: #{battery_icon} #{battery_percentage}#[default] | %a %h-%d %H:%M'"                       
+
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'tmux-plugins/tmux-sensible'
+set -g @plugin 'tmux-plugins/tmux-yank'
+set -g @plugin 'tmux-plugins/tmux-resurrect'
+set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'tmux-plugins/tmux-battery'
+set -g @plugin 'tmux-plugins/tmux-cpu'
+set -g @plugin 'thewtex/tmux-mem-cpu-load'
+
+run '/home/blossom/.tmux/plugins/tpm/tpm'
+
+EOF
+
+
+git clone https://github.com/tmux-plugins/tpm $HOME/.tmux/plugins/tpm
+
+echo "downlaoding and updating all plugins"
+tmux source-file $HOME/.tmux.conf && $HOME/.tmux/plugins/tpm/bin/install_plugins all 
+cd $HOME/.tmux/plugins/tmux-mem-cpu-load/ && cmake . && cmake --build . 
+cd -
+
+tmux source-file $HOME/.tmux.conf
+;;
+
+"2") echo "installing gnome-system-monitor,speedtest-cli"
+apt install gnome-system-monitor speedtest-cli -y
+;;
+
+"3") echo "installing media manipulation tools(ffmpeg)"
+apt install ffmpeg -y
+;;
+
+"4") echo "installing data sync tools(rsync,rclone)"
+apt install rsync -y
+sudo -v ; curl https://rclone.org/install.sh | sudo bash
+
+;;
+
+"5") echo "installing disk manipulation and tools (e2fsprogs,sfdisk,syslinux)"
+apt install e2fsprogs sfdisk syslinux -y
+
+;;
+
+"6") echo "Uninstalling tmux"
+sudo apt autoremove tmux -y
+rm -rf $HOME/.tmux* $HOME/tmux-client*.log
+;;
+
+*) exit 1
+
+esac
+
+done

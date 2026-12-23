@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+#xrandr -s 0
+xrandr --output eDP-1 --mode 1366x768 --rate 60

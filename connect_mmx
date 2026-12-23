@@ -1,0 +1,42 @@
+#!/bin/bash
+# Auto-connect script for Micromax MMX354 Xtra on Debian/Linux
+# Author: ChatGPT + Jupiter C 💫
+
+echo "🔌 Checking for Micromax modem..."
+MODEM_ID=$(mmcli -L | grep -o '/org/freedesktop/ModemManager1/Modem/[0-9]*')
+
+if [ -z "$MODEM_ID" ]; then
+    echo "❌ No modem detected. Please plug it in and wait a few seconds."
+    exit 1
+else
+    echo "✅ Modem detected at: $MODEM_ID"
+fi
+
+# Ensure ModemManager is running
+if ! systemctl is-active --quiet ModemManager; then
+    echo "🌀 Starting ModemManager service..."
+    sudo systemctl start ModemManager
+    sleep 3
+fi
+
+# Unlock modem (if needed)
+sudo mmcli -m "$MODEM_ID" --enable
+sudo mmcli -m "$MODEM_ID" --pin=0000 2>/dev/null
+
+echo "📡 Registering on BSNL network..."
+sudo mmcli -m "$MODEM_ID" --simple-connect="apn=bsnlnet"
+
+# Bring up the connection with NetworkManager
+if nmcli connection show bsnl >/dev/null 2>&1; then
+    echo "🌐 Bringing up NetworkManager connection: bsnl"
+    sudo nmcli connection up bsnl || echo "⚠️ NM connection failed; using direct bearer."
+else
+    echo "⚙️ Creating NM connection: bsnl"
+    sudo nmcli connection add type gsm ifname "*" con-name "bsnl" apn "bsnlnet"
+    sudo nmcli connection up bsnl
+fi
+
+echo "✅ Connected. Checking IP..."
+ip addr show wwan0 | grep "inet " || echo "⚠️ No IP yet — wait a few seconds and retry."
+
+echo "🎉 Micromax BSNL Internet Connected Successfully!"

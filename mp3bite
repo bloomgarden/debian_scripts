@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+title=$(echo "$1" | sed "s/\..*$//")
+
+ffmpeg -i $1 -ss $2 -to $3 -c:a libmp3lame "./$title".mp3

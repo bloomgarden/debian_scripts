@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# version: 20261202
+
+set -Eeuo pipefail
+
+LOCAL_PATH="$HOME/.upload/"
+REMOTE_PATH="cv2611mega:"
+CHUNK="16M"
+
+rclone size "$LOCAL_PATH" --json
+
+# Upload
+rclone copy "$LOCAL_PATH" "$REMOTE_PATH" \
+    --verbose \
+    --progress \
+    --checksum \
+    --fast-list \
+    --transfers 2 \
+    --checkers 4 \
+    --drive-chunk-size "$CHUNK" \
+    --buffer-size 4M \
+    --multi-thread-streams 0 \
+    --timeout 5m \
+    --contimeout 1m \
+    --expect-continue-timeout 1m \
+    --retries 3 \
+    --low-level-retries 5 \
+    --retries-sleep 10s \
+    --tpslimit 4 \
+    --tpslimit-burst 4 \
+    --stats 15s \
+    --stats-one-line 
+
+echo "==== Upload completed: $(date) ====" |
+    tee -a "$LOG"
+
+rclone check "$LOCAL_PATH" "$REMOTE_PATH" --one-way --combined - 2>/dev/null |
+awk '
+{
+    status = substr($0, 1, 1)
+
+    if (status == "=") uploaded++
+    else if (status == "+") pending++
+    else if (status == "*" || status == "!") pending++
+}
+END {
+    print "uploaded:", uploaded+0
+    print "pending:", pending+0
+}'

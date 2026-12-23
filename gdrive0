@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+
+# version: 20261202
+
+set -Eeuo pipefail
+
+LOCAL_PATH="$HOME/.upload/"
+REMOTE_PATH="ut6mega:"
+CHUNK="16M"
+
+LOG="$HOME/.gdrive_upload.log"
+RCLONE_CONF="${RCLONE_CONFIG:-$HOME/.config/rclone/rclone.conf}"
+LOCK_DIR="$HOME/.gdrive_upload.lock"
+
+mkdir -p "$(dirname "$LOG")"
+
+# Prevent concurrent uploads
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    echo "ERROR: Another upload may already be running." |
+        tee -a "$LOG"
+    exit 1
+fi
+
+cleanup() {
+    rmdir "$LOCK_DIR" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+if ! command -v rclone >/dev/null 2>&1; then
+    echo "ERROR: rclone not found" | tee -a "$LOG"
+    exit 1
+fi
+
+if [[ ! -f "$RCLONE_CONF" ]]; then
+    echo "ERROR: Rclone config not found: $RCLONE_CONF" |
+        tee -a "$LOG"
+    exit 1
+fi
+
+if [[ ! -d "$LOCAL_PATH" ]]; then
+    echo "ERROR: Upload directory not found" |
+        tee -a "$LOG"
+    exit 1
+fi
+
+# Calculate source size
+echo "==== Upload started: $(date) ====" | tee -a "$LOG"
+
+rclone size "$LOCAL_PATH" --json |
+    tee -a "$LOG"
+
+# Upload
+rclone copy "$LOCAL_PATH" "$REMOTE_PATH" \
+    --verbose \
+    --progress \
+    --checksum \
+    --fast-list \
+    --transfers 2 \
+    --checkers 4 \
+    --drive-chunk-size "$CHUNK" \
+    --buffer-size 4M \
+    --multi-thread-streams 0 \
+    --timeout 5m \
+    --contimeout 1m \
+    --expect-continue-timeout 1m \
+    --retries 3 \
+    --low-level-retries 5 \
+    --retries-sleep 10s \
+    --tpslimit 4 \
+    --tpslimit-burst 4 \
+    --stats 15s \
+    --stats-one-line \
+    --log-file="$LOG" \
+    --log-level INFO
+
+echo "==== Upload completed: $(date) ====" |
+    tee -a "$LOG"
+
+rclone check "$LOCAL_PATH" "$REMOTE_PATH" --one-way --combined - 2>/dev/null |
+awk '
+{
+    status = substr($0, 1, 1)
+
+    if (status == "=") uploaded++
+    else if (status == "+") pending++
+    else if (status == "*" || status == "!") pending++
+}
+END {
+    print "uploaded:", uploaded+0
+    print "pending:", pending+0
+}'

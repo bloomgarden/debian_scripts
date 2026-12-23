@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+pkill igi.exe && pkill IGI.exe && pkill wine 
+screen_reset
