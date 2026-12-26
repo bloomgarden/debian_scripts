@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+PIDFILE="/tmp/screen-record.pid"
+DIR="$HOME/.recordings"
+
+mkdir -p "$DIR"
+
+if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    # Stop recording gracefully
+    kill -INT "$(cat "$PIDFILE")"
+    rm -f "$PIDFILE"
+    notify-send "◽️"
+    exit 0
+fi
+
+# Start recording
+TIME=$(date +%Y%m%d_%H%M%S)
+
+ffmpeg -hide_banner -loglevel warning \
+-f x11grab -framerate 30 -i :0.0 \
+-f pulse -i @DEFAULT_MONITOR@ \
+-c:v libx264 -preset ultrafast -crf 25 \
+-r 30 \
+-c:a aac -b:a 192k \
+-movflags +faststart \
+"$DIR/$TIME.mp4" &
+
+echo $! > "$PIDFILE"
+
+notify-send "🔴" "$TIME"

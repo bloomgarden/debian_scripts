@@ -35,26 +35,25 @@ tmux new -d -s notes
 tmux show-options -g | sed 's/^/set -g /' > $HOME/.tmux.conf
 cat >> $HOME/.tmux.conf <<EOF
 
-
-set -g mouse on
-set -g @yank_selection_mouse 'clipboard'
-set -g @continuum-restore 'on'
-
-set -g status-right-length 150
-set -g status-interval 2
-set -g status-right "Mem:#($HOME/.tmux/plugins/tmux-mem-cpu-load/tmux-mem-cpu-load --colors  --interval 2)#[default] | #{cpu_bg_color}CPU: #{cpu_icon} #{cpu_percentage}#[default] | #{battery_status_bg}Batt: #{battery_icon} #{battery_percentage}#[default] | %a %h-%d %H:%M'"                       
-
-set -g @plugin 'tmux-plugins/tpm'
-set -g @plugin 'tmux-plugins/tmux-sensible'
-set -g @plugin 'tmux-plugins/tmux-yank'
-set -g @plugin 'tmux-plugins/tmux-resurrect'
-set -g @plugin 'tmux-plugins/tmux-continuum'
-set -g @plugin 'tmux-plugins/tmux-battery'
-set -g @plugin 'tmux-plugins/tmux-cpu'
-set -g @plugin 'thewtex/tmux-mem-cpu-load'
-
-run '/home/blossom/.tmux/plugins/tpm/tpm'
-
+set -g mouse on                                                                                                                                      
+set -g @yank_selection_mouse 'clipboard'                                                                                                             
+set -g @continuum-restore 'on'                                                                                                                       
+                                                                                                                                                     
+set -g @net_speed_interfaces "wlp2s0"                                                                                                                
+set -g @download_speed_format "%10s"                                                                                                                 
+set -g @upload_speed_format "%10s"                                                                                                                   
+set -g @net_speed_format "(D:%10s U:%10s)"                                                                                                           
+                                                                                                                                                     
+set -g status-right-length 150                                                                                                                       
+set -g status-interval 2                                                                                                                             
+#set -g status-right "Net:#{net_speed}|Mem:#(/home/blossom/.tmux/plugins/tmux-mem-cpu-load/tmux-mem-cpu-load --colors --interval 2)#[default] | #{cpu_bg_color}CPU: #{cpu_icon} #{cpu_percentage}#[default] | #{battery_status_bg}Batt: #{battery_icon} #{battery_percentage}#[default] | %a %h-%d %H:%M'"
+                                                                                                                                                     
+set -g status-right "Net:#{net_speed}| Free:#(/home/blossom/.tmux/plugins/tmux-mem-cpu-load/tmux-mem-cpu-load -v -m 1 --colors --interval 2)#[default] | #{battery_status_bg}Batt: #{battery_icon} #{battery_percentage}#[default] | %a %h-%d %H:%M'"                                                     
+                                                                                                                                                     
+set -g @plugin 'tmux-plugins/tpm'                                                                                                                    
+set -g @plugin 'tmux-plugins/tmux-sensible'                                                                                                          
+set -g @plugin 'tmux-plugins/tmux-yank'                                                                                                              
+set -g @plugin 'tmux-plugins/tmux-resurrect'                                                                                                         set -g @plugin 'tmux-plugins/tmux-continuum'                                                                                                         set -g @plugin 'tmux-plugins/tmux-battery'                                                                                                           set -g @plugin 'tmux-plugins/tmux-cpu'                                                                                                               set -g @plugin 'thewtex/tmux-mem-cpu-load'                                                                                                           set -g @plugin 'tmux-plugins/tmux-net-speed'                                                                                                                                                                                                                                                              run '/home/blossom/.tmux/plugins/tpm/tpm'
 EOF
 
 
